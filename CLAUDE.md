@@ -154,6 +154,12 @@ Các phần cũ chuyển sang dùng `category_id`/`wallet_id`: `summarize`, `cat
 - **Tạo lặp lại / trả góp chỉ từ form Thêm giao dịch**: hàng "Lặp lại" (mọi ví) và "Trả góp" (chỉ hiện khi ví là thẻ). Màn Định kỳ & trả góp chỉ để xem/sửa/dừng. Định kỳ và trả góp dùng chung engine sinh giao dịch (`js/schedule.js`).
 - **Chi tiết ví** là một màn chung cho mọi ví. Các phần hạn mức, sao kê, trả góp, lãi thấu chi chỉ hiện khi ví có cấu hình đó.
 - **Ẩn độ phức tạp:** tài khoản mới chỉ có ví Tiền mặt. Form Thêm ví hiện thêm ô theo loại (Ngân hàng: công tắc thấu chi tắt sẵn; Thẻ: hạn mức, ngày sao kê, hạn trả, ví trả thẻ).
+- **Nhiều ví mà vẫn gọn:**
+  - Thấu chi là thuộc tính của tài khoản ngân hàng (nhãn "thấu chi"), không tạo ví riêng.
+  - Tab Ví chia 2 nhóm: "Tiền mặt & tài khoản" và "Thẻ tín dụng". Phần đầu hiện Đang có / Đang nợ / Ròng. Kéo để sắp xếp (`sort`).
+  - Ví không dùng nữa thì Ẩn (`archived`): không hiện ở form, vẫn giữ lịch sử trong báo cáo.
+  - Form Thêm giao dịch chỉ hiện 3 ví dùng nhiều nhất (đếm 30 ngày gần nhất) + "Khác ▾". Gõ nhanh chọn ví bằng `@<từ tắt ví>`.
+  - Không còn form chuyển tiền trong tab Ví: nút "⇄ Chuyển" mở form Thêm ở tab Chuyển.
 - **Nhắc nhở**: một mục, có 4 công tắc (ghi chép 21:00, định kỳ đến hạn, hạn trả thẻ, lãi thấu chi cuối tháng).
 
 
