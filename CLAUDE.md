@@ -75,7 +75,7 @@ Mọi bảng đều có các cột `user_id uuid default auth.uid()`, `updated_a
 - `categories`: `name`, `type` (in|out), `color`, `sort`. Giao dịch tham chiếu loại theo `id` nên đổi tên loại không làm mất liên kết.
 - `transactions`: `wallet_id`, `type` (in|out|transfer), `amount bigint`, `category_id` (null nếu là transfer), `to_wallet_id` (dùng khi transfer), `date`, `note`, `recurring_id`
 - `recurring`: `wallet_id`, `type`, `amount`, `category_id`, `note`, `freq` (monthly|weekly), `day`, `start_date`, `next_date`, `mode` (auto|remind), `active`
-- `settings` (1 dòng mỗi user): `budgets`, `templates`, `aliases`, `hidden_aliases`, `prefs` (đều là jsonb)
+- `settings` (1 dòng mỗi user): `budgets`, `templates` (Mẫu, gồm từ tắt), `reminders`, `prefs` (đều là jsonb)
 - Index `(user_id, updated_at)` trên mọi bảng để pull nhanh.
 - Khi tạo tài khoản lần đầu, client seed: ví "Tiền mặt" cùng các loại mặc định (DEFAULT_CATS và DEFAULT_INCOME_CATS).
 
