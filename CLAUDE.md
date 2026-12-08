@@ -109,7 +109,7 @@ Mọi bảng đều có các cột `user_id uuid default auth.uid()`, `updated_a
    - Card mới có nút chọn năm, biểu đồ cột 12 tháng (thu/chi), bảng tháng × thu/chi/còn lại, tổng theo loại cả năm.
    - Xuất Excel năm, tái dùng `buildXlsx(from,to,period)` với khoảng `YYYY-01-01 → YYYY-12-31`.
 
-Các phần cũ chuyển sang dùng `category_id`/`wallet_id`: `summarize`, `catOrder`, `budgets` (key theo category_id), Excel export/import (cột thêm "Ví") và backup JSON (format v2, vẫn đọc được v1 để nhập tay).
+Các phần cũ chuyển sang dùng `category_id`/`wallet_id`: `summarize`, `catOrder`, `budgets` (key theo category_id), Excel export/import (cột thêm "Ví"). Bỏ hẳn backup/restore JSON.
 
 ### Giao diện iPhone (đã duyệt hướng, canvas "My Wallet v3 — iPhone UI")
 - Thiết kế: https://claude.ai/artifact/9VbAFi82zShe9diKjPfUrJ. Code phải bám theo canvas này.
@@ -182,7 +182,7 @@ Các phần cũ chuyển sang dùng `category_id`/`wallet_id`: `summarize`, `cat
   - Lãi tạm tính = |số dư âm| × lãi năm / 365 × số ngày. Chỉ để hiển thị, không tự ghi.
   - Cuối tháng nhắc ghi tiền lãi ngân hàng thực trừ (loại "Lãi & phí ngân hàng").
   - Có nút "Nạp để hết thấu chi" = transfer điền sẵn số tiền.
-- **Không làm:** cho vay / đi vay, ảnh hóa đơn, Face ID, widget, tải bản sao lưu .json (dữ liệu đã trên cloud; vẫn nhập được .json của rev2).
+- **Không làm:** cho vay / đi vay, ảnh hóa đơn, Face ID, widget, sao lưu/khôi phục .json, nhập dữ liệu từ rev2 (dữ liệu rev2 chỉ là dữ liệu test; dữ liệu v3 đã nằm trên cloud).
 
 ### Gộp để app gọn (review 08/12/2026)
 - **Mẫu** = từ tắt + nút nhanh gộp làm một (bảng `settings.templates`): mỗi mẫu có `key` (từ tắt), `type`, `category_id`, `wallet_id`, `note`, `amount` (tuỳ chọn), `pinned` (tối đa 6, hiện trên Sổ). Bỏ `aliases`/`hidden_aliases`; từ tắt có sẵn chỉ là mẫu seed khi tạo tài khoản.
