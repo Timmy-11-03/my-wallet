@@ -106,19 +106,20 @@ Các phần cũ chuyển sang dùng `category_id`/`wallet_id`: `summarize`, `cat
 
 ### Giao diện iPhone (đã duyệt hướng, canvas "My Wallet v3 — iPhone UI")
 - Thiết kế: https://claude.ai/artifact/9VbAFi82zShe9diKjPfUrJ. Code phải bám theo canvas này.
-- Tab bar dưới: **Sổ · Ví · (+) · Báo cáo · Kiến thức**. Nút + mở sheet Thêm giao dịch.
-- Avatar (góc trên Sổ) mở Cài đặt. Trong Cài đặt có: Ví, Loại, Ngân sách, Từ tắt & mẫu, Định kỳ, ngôn ngữ, giao diện, nhắc ghi chép, ẩn số tiền, xuất/nhập, đăng xuất, xóa dữ liệu.
-- Báo cáo có nút chuyển Tháng / Năm:
+- Tab bar dưới: **Sổ · Ví · (+) · Báo cáo · Cài đặt**. Nút + mở sheet Thêm giao dịch.
+- Sổ chỉ có 4 khối: số liệu tháng, banner đến hạn, nhập nhanh + nút mẫu đã ghim, danh sách. Trạng thái đồng bộ là một icon. Không có dải ví.
+- Cài đặt (tab): tài khoản + đăng xuất, Loại, Ngân sách, Mẫu, Định kỳ & trả góp, Nhắc nhở (một mục chung), ngôn ngữ, giao diện, ẩn số tiền, xuất Excel/nhập, xóa dữ liệu.
+- Báo cáo có nút chuyển Tháng / Năm / Kiến thức:
   - Tháng: donut theo loại, ngân sách, so với cùng kỳ tháng trước, trung bình/ngày, dự báo cuối tháng có tính khoản định kỳ.
   - Năm: biểu đồ 12 tháng, theo loại / theo tháng, xuất Excel năm.
 - Sửa giao dịch mở dạng sheet. Danh sách có vuốt trái (Nhân bản hôm nay / Xóa), xóa xong có Hoàn tác, không dùng hộp xác nhận.
 - Bỏ banner nhắc sao lưu / xuất Excel vì dữ liệu đã nằm trên cloud.
 
 ### Bổ sung sau review (08/12/2026)
-- **Tab Kiến thức** (nội dung tĩnh, không cần sync):
+- **Kiến thức** (nằm trong Báo cáo, nội dung tĩnh, không cần sync):
   - Phương pháp: 50/30/20, 6 chiếc hũ, zero-based, phong bì, Kakeibo, trả cho mình trước. Nút "Áp dụng vào ngân sách" tạo ngân sách theo thu nhập tháng.
   - Thuật ngữ: có ô tìm kiếm, công thức và ví dụ.
-  - Máy tính: lãi kép (có góp thêm hằng tháng), vay trả góp (trả đều và dư nợ giảm dần), gửi tiết kiệm, mục tiêu tiết kiệm, quy tắc 72.
+  - Máy tính: lãi kép (có góp thêm hằng tháng), vay trả góp (trả đều và dư nợ giảm dần), mục tiêu tiết kiệm. Quy tắc 72 là một mục trong Thuật ngữ.
   - Đặt trong `js/finance.js` (hàm thuần, có test) và `js/learn.js` (nội dung + UI).
 - **Ô số tiền tính được phép tính** (`120+85`). Parser an toàn, không dùng `eval`.
 - **Tự đoán ví và loại** theo ghi chú và thói quen (lần dùng gần nhất có cùng ghi chú).
@@ -146,24 +147,32 @@ Các phần cũ chuyển sang dùng `category_id`/`wallet_id`: `summarize`, `cat
   - Lãi tạm tính = |số dư âm| × lãi năm / 365 × số ngày. Chỉ để hiển thị, không tự ghi.
   - Cuối tháng nhắc ghi tiền lãi ngân hàng thực trừ (loại "Lãi & phí ngân hàng").
   - Có nút "Nạp để hết thấu chi" = transfer điền sẵn số tiền.
-- **Không làm:** cho vay / đi vay, ảnh hóa đơn, Face ID, widget.
+- **Không làm:** cho vay / đi vay, ảnh hóa đơn, Face ID, widget, tải bản sao lưu .json (dữ liệu đã trên cloud; vẫn nhập được .json của rev2).
 
-### Các bước thực hiện (mỗi bước 1 commit trên `claude/brave-clarke-4dfadm`)
-1. **Đưa code vào repo:** lấy `index.html`, `sw.js`, manifest và icons từ artifact `3b67f6a0…`. Tách thành các module như cấu trúc trên, chưa đổi hành vi. Viết test cho `core.js`.
-2. **Supabase** *(cần bạn duyệt: tạo project free)*:
-   - Tạo project, chạy migration `001_init.sql` qua Supabase MCP.
-   - Chạy `get_advisors` để kiểm tra RLS.
-   - Bật Email OTP.
-3. **Data layer:** viết `store.js` và `sync.js`, thêm màn đăng nhập OTP, seed dữ liệu cho tài khoản mới, và chuyển UI sang dùng id.
-4. **Nhiều ví**, chuyển tiền giữa ví, thẻ tín dụng (kỳ sao kê, trả thẻ, trả góp), thấu chi.
-5. **Giao dịch định kỳ.**
-6. **Báo cáo tháng + năm.**
-7. **Tab Kiến thức** + máy tính trong ô số tiền + tự đoán ví/loại.
-8. **Nhắc ghi chép (web push)** *(cần bạn duyệt: Edge Function + cron trên Supabase)*.
-9. **Deploy** *(cần bạn duyệt: push GitHub, tạo project Vercel)*:
-   - Push branch lên GitHub và kết nối Vercel.
-   - Thêm domain Vercel vào Site URL/Redirect của Supabase Auth.
-   - Bump version cache của SW.
+### Gộp để app gọn (review 08/12/2026)
+- **Mẫu** = từ tắt + nút nhanh gộp làm một (bảng `settings.templates`): mỗi mẫu có `key` (từ tắt), `type`, `category_id`, `wallet_id`, `note`, `amount` (tuỳ chọn), `pinned` (tối đa 6, hiện trên Sổ). Bỏ `aliases`/`hidden_aliases`; từ tắt có sẵn chỉ là mẫu seed khi tạo tài khoản.
+- **Tạo lặp lại / trả góp chỉ từ form Thêm giao dịch**: hàng "Lặp lại" (mọi ví) và "Trả góp" (chỉ hiện khi ví là thẻ). Màn Định kỳ & trả góp chỉ để xem/sửa/dừng. Định kỳ và trả góp dùng chung engine sinh giao dịch (`js/schedule.js`).
+- **Chi tiết ví** là một màn chung cho mọi ví. Các phần hạn mức, sao kê, trả góp, lãi thấu chi chỉ hiện khi ví có cấu hình đó.
+- **Ẩn độ phức tạp:** tài khoản mới chỉ có ví Tiền mặt. Form Thêm ví hiện thêm ô theo loại (Ngân hàng: công tắc thấu chi tắt sẵn; Thẻ: hạn mức, ngày sao kê, hạn trả, ví trả thẻ).
+- **Nhắc nhở**: một mục, có 4 công tắc (ghi chép 21:00, định kỳ đến hạn, hạn trả thẻ, lãi thấu chi cuối tháng).
+
+
+### Các bước thực hiện (chia 3 đợt phát hành; mỗi bước 1 commit trên `claude/brave-clarke-4dfadm`)
+**v3.0: đồng bộ + tính năng chính**
+1. **Đưa code vào repo:** tách `index.html` rev2 thành các module (chưa đổi hành vi), viết test cho `core.js`.
+2. **Supabase** *(cần bạn duyệt: tạo project free)*: migration `001_init.sql` (đủ cột cho v3.1 để khỏi phải migrate lại), `get_advisors`, bật Email OTP.
+3. **Data layer:** `store.js`, `sync.js`, đăng nhập OTP, seed tài khoản mới, UI dùng id.
+4. **Giao diện mới:** tab bar, Sổ gọn, sheet Thêm/Sửa, vuốt trái + Hoàn tác, Mẫu gộp, Cài đặt.
+5. **Ví thường** (tiền mặt / ngân hàng) + chuyển tiền + form Thêm ví.
+6. **Định kỳ** (engine `schedule.js`), **Báo cáo tháng + năm**, máy tính trong ô số tiền, tự đoán ví/loại.
+7. **Deploy v3.0** *(cần bạn duyệt: push GitHub, tạo project Vercel)*: kết nối Vercel, thêm domain vào Supabase Auth, bump cache SW.
+
+**v3.1: thẻ & nợ ngân hàng**
+8. Thẻ tín dụng (kỳ sao kê, trả thẻ), trả góp (dùng `schedule.js`), thấu chi, màn Chi tiết ví chung.
+
+**v3.2: kiến thức & nhắc nhở**
+9. Kiến thức trong Báo cáo (`finance.js` + `learn.js`).
+10. Nhắc nhở web push *(cần bạn duyệt: Edge Function + cron trên Supabase)*.
 
 ### Kiểm tra
 - `node --test tests/`: parse nhập nhanh, gộp dữ liệu khi sync (LWW, soft delete), sinh định kỳ (kỳ bị lỡ, ngày 31 rơi vào tháng ngắn, id không trùng), số dư ví khi có transfer.
