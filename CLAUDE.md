@@ -70,7 +70,7 @@ vercel.json           header no-cache cho sw.js
 
 ### Schema Supabase (`001_init.sql`)
 Mọi bảng đều có các cột `user_id uuid default auth.uid()`, `updated_at timestamptz` (trigger set `now()`) và `deleted_at` (soft delete). `id` là `text`, do client tạo. RLS áp cho select/insert/update với điều kiện `user_id = auth.uid()`.
-- `wallets`: `name`, `kind` (cash|bank|credit), `opening_balance bigint`, `sort`, `archived`
+- `wallets`: `name`, `kind` (cash|bank|credit), `opening_balance bigint`, `sort`, `archived`, `credit_limit`, `statement_day`, `due_day` (3 cột cuối chỉ dùng cho thẻ)
 - `categories`: `name`, `type` (in|out), `color`, `sort`. Giao dịch tham chiếu loại theo `id` nên đổi tên loại không làm mất liên kết.
 - `transactions`: `wallet_id`, `type` (in|out|transfer), `amount bigint`, `category_id` (null nếu là transfer), `to_wallet_id` (dùng khi transfer), `date`, `note`, `recurring_id`
 - `recurring`: `wallet_id`, `type`, `amount`, `category_id`, `note`, `freq` (monthly|weekly), `day`, `start_date`, `next_date`, `mode` (auto|remind), `active`
@@ -125,6 +125,16 @@ Các phần cũ chuyển sang dùng `category_id`/`wallet_id`: `summarize`, `cat
   - Cách làm: Supabase `pg_cron` + Edge Function gửi Web Push (khóa VAPID để trong secret của Supabase, không commit).
   - Chỉ chạy trên iOS 16.4+ khi app đã được thêm ra màn hình chính.
   - Thêm bảng `push_subscriptions`.
+- **Thẻ tín dụng** (ví loại `credit`):
+  - Quẹt thẻ là khoản Chi, ghi theo ngày quẹt, ví = thẻ. Dư nợ thẻ là số âm.
+  - Trả thẻ là `transfer` từ ví ngân hàng sang thẻ, không tính Chi lần hai.
+  - Thêm vào bảng `wallets`: `credit_limit`, `statement_day`, `due_day`.
+  - Màn chi tiết thẻ:
+    - Dư nợ / hạn mức / còn dùng được.
+    - Số cần trả của kỳ sao kê gần nhất và hạn trả.
+    - Nút "Trả thẻ" điền sẵn số tiền.
+    - Giao dịch chia theo kỳ sao kê.
+  - Nhắc hạn trả thẻ qua web push (dùng chung cơ chế nhắc ghi chép).
 - **Không làm:** cho vay / đi vay, ảnh hóa đơn, Face ID, widget.
 
 ### Các bước thực hiện (mỗi bước 1 commit trên `claude/brave-clarke-4dfadm`)
@@ -134,7 +144,7 @@ Các phần cũ chuyển sang dùng `category_id`/`wallet_id`: `summarize`, `cat
    - Chạy `get_advisors` để kiểm tra RLS.
    - Bật Email OTP.
 3. **Data layer:** viết `store.js` và `sync.js`, thêm màn đăng nhập OTP, seed dữ liệu cho tài khoản mới, và chuyển UI sang dùng id.
-4. **Nhiều ví** và chuyển tiền giữa ví.
+4. **Nhiều ví**, chuyển tiền giữa ví, thẻ tín dụng (kỳ sao kê, trả thẻ).
 5. **Giao dịch định kỳ.**
 6. **Báo cáo tháng + năm.**
 7. **Tab Kiến thức** + máy tính trong ô số tiền + tự đoán ví/loại.
