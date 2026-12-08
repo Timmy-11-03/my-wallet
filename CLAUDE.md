@@ -103,6 +103,30 @@ Mọi bảng đều có các cột `user_id uuid default auth.uid()`, `updated_a
 
 Các phần cũ chuyển sang dùng `category_id`/`wallet_id`: `summarize`, `catOrder`, `budgets` (key theo category_id), Excel export/import (cột thêm "Ví") và backup JSON (format v2, vẫn đọc được v1 để nhập tay).
 
+### Giao diện iPhone (đã duyệt hướng, canvas "My Wallet v3 — iPhone UI")
+- Thiết kế: https://claude.ai/artifact/9VbAFi82zShe9diKjPfUrJ. Code phải bám theo canvas này.
+- Tab bar dưới: **Sổ · Ví · (+) · Báo cáo · Kiến thức**. Nút + mở sheet Thêm giao dịch.
+- Avatar (góc trên Sổ) mở Cài đặt. Trong Cài đặt có: Ví, Loại, Ngân sách, Từ tắt & mẫu, Định kỳ, ngôn ngữ, giao diện, nhắc ghi chép, ẩn số tiền, xuất/nhập, đăng xuất, xóa dữ liệu.
+- Báo cáo có nút chuyển Tháng / Năm:
+  - Tháng: donut theo loại, ngân sách, so với cùng kỳ tháng trước, trung bình/ngày, dự báo cuối tháng có tính khoản định kỳ.
+  - Năm: biểu đồ 12 tháng, theo loại / theo tháng, xuất Excel năm.
+- Sửa giao dịch mở dạng sheet. Danh sách có vuốt trái (Nhân bản hôm nay / Xóa), xóa xong có Hoàn tác, không dùng hộp xác nhận.
+- Bỏ banner nhắc sao lưu / xuất Excel vì dữ liệu đã nằm trên cloud.
+
+### Bổ sung sau review (08/12/2026)
+- **Tab Kiến thức** (nội dung tĩnh, không cần sync):
+  - Phương pháp: 50/30/20, 6 chiếc hũ, zero-based, phong bì, Kakeibo, trả cho mình trước. Nút "Áp dụng vào ngân sách" tạo ngân sách theo thu nhập tháng.
+  - Thuật ngữ: có ô tìm kiếm, công thức và ví dụ.
+  - Máy tính: lãi kép (có góp thêm hằng tháng), vay trả góp (trả đều và dư nợ giảm dần), gửi tiết kiệm, mục tiêu tiết kiệm, quy tắc 72.
+  - Đặt trong `js/finance.js` (hàm thuần, có test) và `js/learn.js` (nội dung + UI).
+- **Ô số tiền tính được phép tính** (`120+85`). Parser an toàn, không dùng `eval`.
+- **Tự đoán ví và loại** theo ghi chú và thói quen (lần dùng gần nhất có cùng ghi chú).
+- **Nhắc ghi chép bằng web push:** 21:00 nếu hôm đó chưa ghi khoản nào, và khi khoản định kỳ đến hạn.
+  - Cách làm: Supabase `pg_cron` + Edge Function gửi Web Push (khóa VAPID để trong secret của Supabase, không commit).
+  - Chỉ chạy trên iOS 16.4+ khi app đã được thêm ra màn hình chính.
+  - Thêm bảng `push_subscriptions`.
+- **Không làm:** cho vay / đi vay, ảnh hóa đơn, Face ID, widget.
+
 ### Các bước thực hiện (mỗi bước 1 commit trên `claude/brave-clarke-4dfadm`)
 1. **Đưa code vào repo:** lấy `index.html`, `sw.js`, manifest và icons từ artifact `3b67f6a0…`. Tách thành các module như cấu trúc trên, chưa đổi hành vi. Viết test cho `core.js`.
 2. **Supabase** *(cần bạn duyệt: tạo project free)*:
@@ -112,8 +136,10 @@ Các phần cũ chuyển sang dùng `category_id`/`wallet_id`: `summarize`, `cat
 3. **Data layer:** viết `store.js` và `sync.js`, thêm màn đăng nhập OTP, seed dữ liệu cho tài khoản mới, và chuyển UI sang dùng id.
 4. **Nhiều ví** và chuyển tiền giữa ví.
 5. **Giao dịch định kỳ.**
-6. **Báo cáo năm.**
-7. **Deploy** *(cần bạn duyệt: push GitHub, tạo project Vercel)*:
+6. **Báo cáo tháng + năm.**
+7. **Tab Kiến thức** + máy tính trong ô số tiền + tự đoán ví/loại.
+8. **Nhắc ghi chép (web push)** *(cần bạn duyệt: Edge Function + cron trên Supabase)*.
+9. **Deploy** *(cần bạn duyệt: push GitHub, tạo project Vercel)*:
    - Push branch lên GitHub và kết nối Vercel.
    - Thêm domain Vercel vào Site URL/Redirect của Supabase Auth.
    - Bump version cache của SW.
