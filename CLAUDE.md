@@ -80,7 +80,7 @@ Mọi bảng đều có các cột `user_id uuid default auth.uid()`, `updated_a
 - `wallets`: `name`, `kind` (cash|bank|credit), `opening_balance bigint`, `sort`, `archived`, `credit_limit`, `statement_day`, `due_day` (cho thẻ), `overdraft_limit`, `overdraft_rate` (cho tài khoản thấu chi)
 - `installments`: xem mục Trả góp ở dưới
 - `categories`: `name`, `type` (in|out), `color`, `sort`. Giao dịch tham chiếu loại theo `id` nên đổi tên loại không làm mất liên kết.
-- `transactions`: `wallet_id`, `type` (in|out|transfer), `amount bigint`, `category_id` (null nếu là transfer), `to_wallet_id` (dùng khi transfer), `date`, `note`, `recurring_id`
+- `transactions`: `wallet_id`, `type` (in|out|transfer|adjust), `amount bigint`, `category_id` (null nếu là transfer), `to_wallet_id` (dùng khi transfer), `date`, `note`, `recurring_id`
 - `recurring`: `wallet_id`, `type`, `amount`, `category_id`, `note`, `freq` (monthly|weekly), `day`, `start_date`, `next_date`, `mode` (auto|remind), `active`
 - `settings` (1 dòng mỗi user): `budgets`, `templates` (Mẫu, gồm từ tắt), `reminders`, `prefs` (đều là jsonb)
 - Index `(user_id, updated_at)` trên mọi bảng để pull nhanh.
@@ -121,6 +121,25 @@ Các phần cũ chuyển sang dùng `category_id`/`wallet_id`: `summarize`, `cat
   - Năm: biểu đồ 12 tháng, theo loại / theo tháng, xuất Excel năm.
 - Sửa giao dịch mở dạng sheet. Danh sách có vuốt trái (Nhân bản hôm nay / Xóa), xóa xong có Hoàn tác, không dùng hộp xác nhận.
 - Bỏ banner nhắc sao lưu / xuất Excel vì dữ liệu đã nằm trên cloud.
+
+### Màn bổ sung (canvas hàng 4)
+- **Chào / hướng dẫn cài:**
+  - Nhận ra đang mở trong Zalo/Messenger hoặc Safari chưa cài, thì hiện 3 bước cài kèm nút Copy link.
+  - Trên máy tính không bắt buộc cài.
+- **Thiết lập lần đầu** (sau lần đăng nhập đầu tiên):
+  - Chọn ví bằng chip, nhập số dư hiện tại; có "+ Có thấu chi" ngay trên từng ngân hàng.
+  - Bật nhắc 21:00.
+  - "Bỏ qua" thì chỉ tạo ví Tiền mặt.
+- **Chi tiết ví thường:**
+  - Hiện số dư, nút ⇄ Chuyển, nút Điều chỉnh số dư và giao dịch của riêng ví.
+  - Điều chỉnh tạo 1 giao dịch `type: 'adjust'` bằng phần chênh lệch; giao dịch này **không tính vào báo cáo thu/chi**, chỉ đổi số dư.
+- **Nhắc nhở:** 4 công tắc, mỗi cái có lựa chọn thời gian:
+  - Ghi chép 20/21/22h.
+  - Định kỳ: đúng ngày / trước 1 / trước 3 ngày.
+  - Thẻ: trước 1 / 3 / 5 ngày.
+  - Lãi thấu chi cuối tháng.
+  - Lưu theo từng người và từng máy (`push_subscriptions` + `settings.reminders`).
+- **Giao diện tối:** dùng bảng màu `[data-theme=dark]` của rev2. Nền #111418, card #1b2026, chữ #eceff3, phụ #9aa4b0, accent #4a93ee (chữ trên accent #0b0f14), thu #4cc38a, chi #ff8f86.
 
 ### Bổ sung sau review (08/12/2026)
 - **Kiến thức** (nằm trong Báo cáo, nội dung tĩnh, không cần sync):
