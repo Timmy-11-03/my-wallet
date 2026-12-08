@@ -1,0 +1,132 @@
+# My Wallet — project rules
+
+PWA thu chi cá nhân, đồng bộ iPhone ↔ PC qua Supabase, host trên Vercel. 2–5 người trong gia đình, mỗi người dữ liệu riêng.
+
+## Quy tắc
+- **Ngôn ngữ:** UI song ngữ VI (mặc định) / EN qua `I18N`; code, identifier, comment bằng English. Trả lời user bằng tiếng Việt.
+- **Stack:** vanilla JS + ES modules, không build step, không framework. Thư viện chỉ qua CDN (Chart.js, SheetJS, supabase-js ESM). Không thêm dependency khi chưa hỏi.
+- **Mobile-first:** thiết kế cho iPhone trước (safe-area, tap target ≥ 44px, font input ≥ 16px để iOS không zoom), sau đó mới tới layout web 2 cột (`html[data-view=web]`).
+- **Tiền:** số nguyên VND (`bigint`), không dùng số thực. Nhập tắt: dưới 1.000 = nghìn đồng.
+- **Dữ liệu:**
+  - `id` dạng text do client tạo.
+  - Không xoá cứng: dùng `deleted_at` (soft delete).
+  - Giao dịch tham chiếu loại và ví theo id, không theo tên.
+  - Ghi vào cache local trước, rồi đẩy outbox lên Supabase.
+- **Bảo mật:**
+  - Mọi bảng đều bật RLS `user_id = auth.uid()`.
+  - Chỉ đưa publishable/anon key vào `config.js`. Không commit `service_role` key hay `.env`.
+- **Service worker:** bump `CACHE` trong `sw.js` mỗi lần ship thay đổi file shell.
+- **Test:**
+  - Hàm thuần nằm trong `js/core.js` và có test `node --test tests/`.
+  - Chạy test trước khi báo xong. Thay đổi UI thì kiểm tra bằng Playwright, viewport iPhone.
+- **Git:**
+  - Mỗi bước trong kế hoạch là 1 commit.
+  - Hỏi trước khi push, tạo project Supabase/Vercel, hoặc đổi schema trên project thật.
+- **Tối giản:** chỉ làm đúng phạm vi được yêu cầu; báo lại mọi đổi tên/cấu trúc lại.
+
+## Kế hoạch
+
+### Context
+App hiện tại là artifact "My Wallet (PWA preview)" rev2: một file `index.html` ~1.370 dòng, cộng `manifest.webmanifest`, `sw.js` và `icons/`. Dữ liệu chỉ nằm trong `localStorage` (key `mywallet.v1`) của từng máy, nên iPhone và PC không thấy dữ liệu của nhau. Repo `timmy-11-03/my-wallet` hiện đang trống.
+Mục tiêu: đưa code vào repo, deploy lên Vercel và đồng bộ qua Supabase. App dùng cho 2–5 người trong gia đình, mỗi người có dữ liệu riêng. Thêm 3 tính năng: nhiều ví, giao dịch định kỳ, báo cáo năm. Không chuyển dữ liệu cũ (bắt đầu mới); file sao lưu JSON/Excel vẫn nhập tay được.
+
+### Review app hiện tại
+**Giữ lại (đang tốt):**
+- Nhập nhanh: `cf 35, +lương 15tr, hqua xăng 50k`, từ tắt tự định nghĩa, mẫu một chạm.
+- Thu/chi theo loại, biểu đồ donut, ngân sách theo loại (báo 80% và 100%), xu hướng 6 tháng kèm dự báo cuối tháng.
+- Tìm/lọc, xuất Excel (tháng, khoảng ngày, tất cả), nhập Excel, sao lưu/khôi phục JSON.
+- Song ngữ VI/EN, theme sáng/tối, giao diện phone/web, PWA cài lên màn hình chính, vùng nguy hiểm có Hoàn tác.
+
+**Thiếu hoặc yếu:**
+- Không có sync, phải chuyển dữ liệu giữa máy bằng file tay.
+- Loại được lưu theo tên: đổi tên loại thì giao dịch cũ "mồ côi".
+- Mọi thứ nằm trong 1 file nên khó bảo trì và không có test.
+- Xoá là xoá cứng nên không sync được.
+
+### Kiến trúc (đã chọn)
+- **Frontend:** vanilla JS + ES modules, không có bước build, giữ gần code cũ. Thư viện `supabase-js` (dùng bản ESM CDN), Chart.js và SheetJS giữ nguyên.
+- **Backend:** Supabase gói free (Postgres + Auth + RLS).
+- **Hosting:** Vercel, deploy tĩnh từ GitHub (push là tự deploy).
+- **Đăng nhập:** Email OTP 6 số, không dùng magic link. Lý do: trên iPhone, magic link mở ra Safari chứ không mở trong PWA đã cài. Mỗi người trong nhà có tài khoản riêng. RLS giới hạn `user_id = auth.uid()`. Khi cả nhà đã đăng ký xong thì tắt "Allow new signups" trong Supabase.
+- **Offline-first:** ghi vào cache local trước để UI phản hồi ngay, sau đó đẩy lên cloud. Lúc mất mạng, thay đổi nằm trong hàng đợi (outbox) và tự đẩy khi có mạng lại.
+
+### Cấu trúc file trong repo
+```
+index.html            markup + nạp module
+css/app.css           CSS tách từ <style>
+js/core.js            hàm thuần: parseAmount, parseMoney, parseOne/parseQuick, fmt, summarize, cleanItem… (tách từ khối // <pure>)
+js/i18n.js            bảng I18N + CAT_EN
+js/store.js           cache local, outbox, API CRUD (wallets/categories/transactions/recurring/settings)
+js/sync.js            supabase client, auth OTP, push/pull
+js/recurring.js       sinh giao dịch định kỳ đến hạn
+js/report.js          báo cáo năm + xuất Excel năm
+js/app.js             UI/render/sự kiện (phần còn lại của script cũ)
+sw.js, manifest.webmanifest, icons/   lấy từ artifact (sw cache thêm file mới, bump version)
+config.js             SUPABASE_URL + publishable (anon) key (công khai được, bảo vệ bằng RLS)
+supabase/migrations/001_init.sql
+tests/*.test.mjs      node --test cho core/sync/recurring
+vercel.json           header no-cache cho sw.js
+```
+
+### Schema Supabase (`001_init.sql`)
+Mọi bảng đều có các cột `user_id uuid default auth.uid()`, `updated_at timestamptz` (trigger set `now()`) và `deleted_at` (soft delete). `id` là `text`, do client tạo. RLS áp cho select/insert/update với điều kiện `user_id = auth.uid()`.
+- `wallets`: `name`, `kind` (cash|bank|credit), `opening_balance bigint`, `sort`, `archived`
+- `categories`: `name`, `type` (in|out), `color`, `sort`. Giao dịch tham chiếu loại theo `id` nên đổi tên loại không làm mất liên kết.
+- `transactions`: `wallet_id`, `type` (in|out|transfer), `amount bigint`, `category_id` (null nếu là transfer), `to_wallet_id` (dùng khi transfer), `date`, `note`, `recurring_id`
+- `recurring`: `wallet_id`, `type`, `amount`, `category_id`, `note`, `freq` (monthly|weekly), `day`, `start_date`, `next_date`, `mode` (auto|remind), `active`
+- `settings` (1 dòng mỗi user): `budgets`, `templates`, `aliases`, `hidden_aliases`, `prefs` (đều là jsonb)
+- Index `(user_id, updated_at)` trên mọi bảng để pull nhanh.
+- Khi tạo tài khoản lần đầu, client seed: ví "Tiền mặt" cùng các loại mặc định (DEFAULT_CATS và DEFAULT_INCOME_CATS).
+
+### Cơ chế sync (`js/sync.js`)
+- **Push:** mỗi thay đổi được ghi vào outbox `{table,row}`, rồi upsert theo lô lên Supabase. Đẩy thành công thì xoá khỏi outbox. Nếu lỗi mạng thì thử lại khi có sự kiện `online` hoặc `visibilitychange`.
+- **Pull:** khi mở app, khi app được focus lại và mỗi 60 giây, lấy `select * where updated_at > lastPulledAt` cho từng bảng, rồi gộp vào cache.
+- **Xung đột:** last-write-wins theo từng dòng (dùng `updated_at` của server). Xoá là soft delete (`deleted_at`) để máy khác cũng nhận được lệnh xoá.
+- **Chống trùng giao dịch định kỳ** khi 2 máy cùng tạo: id được tạo cố định là `r_<ruleId>_<date>`, upsert với `ignoreDuplicates`.
+- **Dòng trạng thái `#sync`:** chuyển từ "Dữ liệu lưu trên thiết bị này" sang "Đã đồng bộ hh:mm", "Đang chờ mạng (n thay đổi)" hoặc "Lỗi đồng bộ".
+- **Cache local:** localStorage theo key `mw.<userId>`. Đăng xuất thì xoá cache của user đó (hỏi xác nhận nếu outbox còn dữ liệu chưa đẩy).
+
+### Tính năng mới
+1. **Nhiều ví**
+   - Form có thêm dropdown chọn ví, mặc định là ví dùng gần nhất.
+   - Card "Ví" hiện số dư từng ví: `opening + thu − chi ± chuyển`.
+   - Chuyển tiền giữa ví: type `transfer`, không tính vào thu/chi.
+   - Nhập nhanh hỗ trợ `@vcb` để chọn ví.
+   - Lọc danh sách theo ví.
+2. **Giao dịch định kỳ**
+   - Thêm/sửa trong panel riêng, chọn tần suất hằng tháng (ngày N) hoặc hằng tuần.
+   - Khi mở app, `recurring.js` sinh các giao dịch đến hạn (`next_date <= hôm nay`, kể cả các kỳ bị lỡ), rồi đẩy `next_date` sang kỳ sau.
+   - Chế độ `remind` thì chỉ hiện banner "Đến hạn: Tiền nhà 8tr · Thêm" thay vì tự thêm.
+3. **Báo cáo năm**
+   - Card mới có nút chọn năm, biểu đồ cột 12 tháng (thu/chi), bảng tháng × thu/chi/còn lại, tổng theo loại cả năm.
+   - Xuất Excel năm, tái dùng `buildXlsx(from,to,period)` với khoảng `YYYY-01-01 → YYYY-12-31`.
+
+Các phần cũ chuyển sang dùng `category_id`/`wallet_id`: `summarize`, `catOrder`, `budgets` (key theo category_id), Excel export/import (cột thêm "Ví") và backup JSON (format v2, vẫn đọc được v1 để nhập tay).
+
+### Các bước thực hiện (mỗi bước 1 commit trên `claude/brave-clarke-4dfadm`)
+1. **Đưa code vào repo:** lấy `index.html`, `sw.js`, manifest và icons từ artifact `3b67f6a0…`. Tách thành các module như cấu trúc trên, chưa đổi hành vi. Viết test cho `core.js`.
+2. **Supabase** *(cần bạn duyệt: tạo project free)*:
+   - Tạo project, chạy migration `001_init.sql` qua Supabase MCP.
+   - Chạy `get_advisors` để kiểm tra RLS.
+   - Bật Email OTP.
+3. **Data layer:** viết `store.js` và `sync.js`, thêm màn đăng nhập OTP, seed dữ liệu cho tài khoản mới, và chuyển UI sang dùng id.
+4. **Nhiều ví** và chuyển tiền giữa ví.
+5. **Giao dịch định kỳ.**
+6. **Báo cáo năm.**
+7. **Deploy** *(cần bạn duyệt: push GitHub, tạo project Vercel)*:
+   - Push branch lên GitHub và kết nối Vercel.
+   - Thêm domain Vercel vào Site URL/Redirect của Supabase Auth.
+   - Bump version cache của SW.
+
+### Kiểm tra
+- `node --test tests/`: parse nhập nhanh, gộp dữ liệu khi sync (LWW, soft delete), sinh định kỳ (kỳ bị lỡ, ngày 31 rơi vào tháng ngắn, id không trùng), số dư ví khi có transfer.
+- Playwright trên server tĩnh local:
+  - 2 browser context đăng nhập cùng user test: thêm/sửa/xoá ở A thì B thấy sau khi pull.
+  - `context.setOffline(true)`: thêm giao dịch, bật mạng lại thì giao dịch được đẩy lên.
+  - User thứ 2 không thấy dữ liệu của user 1 (kiểm RLS).
+- Supabase `get_advisors`: không còn cảnh báo security.
+- Bạn tự test thật: mở URL Vercel trên iPhone, Add to Home Screen, đăng nhập OTP, rồi so dữ liệu với PC.
+
+### Lưu ý
+- Supabase free tự **pause project sau 7 ngày không có truy cập**. Dùng hằng ngày thì không bị; nếu bị pause, dữ liệu không mất, vào dashboard bấm Restore là xong.
+- Publishable key nằm công khai trong `config.js` là bình thường; dữ liệu được bảo vệ bằng RLS. Không đưa `service_role` key vào repo.
