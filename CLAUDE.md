@@ -70,7 +70,8 @@ vercel.json           header no-cache cho sw.js
 
 ### Schema Supabase (`001_init.sql`)
 Mọi bảng đều có các cột `user_id uuid default auth.uid()`, `updated_at timestamptz` (trigger set `now()`) và `deleted_at` (soft delete). `id` là `text`, do client tạo. RLS áp cho select/insert/update với điều kiện `user_id = auth.uid()`.
-- `wallets`: `name`, `kind` (cash|bank|credit), `opening_balance bigint`, `sort`, `archived`, `credit_limit`, `statement_day`, `due_day` (3 cột cuối chỉ dùng cho thẻ)
+- `wallets`: `name`, `kind` (cash|bank|credit), `opening_balance bigint`, `sort`, `archived`, `credit_limit`, `statement_day`, `due_day` (cho thẻ), `overdraft_limit`, `overdraft_rate` (cho tài khoản thấu chi)
+- `installments`: xem mục Trả góp ở dưới
 - `categories`: `name`, `type` (in|out), `color`, `sort`. Giao dịch tham chiếu loại theo `id` nên đổi tên loại không làm mất liên kết.
 - `transactions`: `wallet_id`, `type` (in|out|transfer), `amount bigint`, `category_id` (null nếu là transfer), `to_wallet_id` (dùng khi transfer), `date`, `note`, `recurring_id`
 - `recurring`: `wallet_id`, `type`, `amount`, `category_id`, `note`, `freq` (monthly|weekly), `day`, `start_date`, `next_date`, `mode` (auto|remind), `active`
@@ -135,6 +136,16 @@ Các phần cũ chuyển sang dùng `category_id`/`wallet_id`: `summarize`, `cat
     - Nút "Trả thẻ" điền sẵn số tiền.
     - Giao dịch chia theo kỳ sao kê.
   - Nhắc hạn trả thẻ qua web push (dùng chung cơ chế nhắc ghi chép).
+- **Trả góp qua thẻ** (bảng `installments`):
+  - Các cột: `wallet_id` (thẻ), `name`, `price`, `months`, `monthly_rate`, `fee_pct`, `start_statement`, `category_id`, `expense_mode` (`per_period` mặc định | `full_at_purchase`).
+  - Mỗi kỳ sinh 1 giao dịch Chi trên thẻ vào ngày sao kê, id cố định `i_<planId>_<k>` (chống trùng như định kỳ). Phí chuyển đổi tính vào kỳ đầu.
+  - Phần chưa đến kỳ không tính vào dư nợ thẻ, nhưng có trừ vào "còn dùng được" của hạn mức.
+  - Kỳ có lãi (> 0%) thì tính theo công thức trả đều; dùng chung hàm trong `js/finance.js`.
+- **Thấu chi** (ví `bank`):
+  - Thêm cột `overdraft_limit` và `overdraft_rate` vào `wallets`. Số dư được phép âm tới −hạn mức.
+  - Lãi tạm tính = |số dư âm| × lãi năm / 365 × số ngày. Chỉ để hiển thị, không tự ghi.
+  - Cuối tháng nhắc ghi tiền lãi ngân hàng thực trừ (loại "Lãi & phí ngân hàng").
+  - Có nút "Nạp để hết thấu chi" = transfer điền sẵn số tiền.
 - **Không làm:** cho vay / đi vay, ảnh hóa đơn, Face ID, widget.
 
 ### Các bước thực hiện (mỗi bước 1 commit trên `claude/brave-clarke-4dfadm`)
@@ -144,7 +155,7 @@ Các phần cũ chuyển sang dùng `category_id`/`wallet_id`: `summarize`, `cat
    - Chạy `get_advisors` để kiểm tra RLS.
    - Bật Email OTP.
 3. **Data layer:** viết `store.js` và `sync.js`, thêm màn đăng nhập OTP, seed dữ liệu cho tài khoản mới, và chuyển UI sang dùng id.
-4. **Nhiều ví**, chuyển tiền giữa ví, thẻ tín dụng (kỳ sao kê, trả thẻ).
+4. **Nhiều ví**, chuyển tiền giữa ví, thẻ tín dụng (kỳ sao kê, trả thẻ, trả góp), thấu chi.
 5. **Giao dịch định kỳ.**
 6. **Báo cáo tháng + năm.**
 7. **Tab Kiến thức** + máy tính trong ô số tiền + tự đoán ví/loại.
