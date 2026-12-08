@@ -47,7 +47,14 @@ Mục tiêu: đưa code vào repo, deploy lên Vercel và đồng bộ qua Supab
 - **Frontend:** vanilla JS + ES modules, không có bước build, giữ gần code cũ. Thư viện `supabase-js` (dùng bản ESM CDN), Chart.js và SheetJS giữ nguyên.
 - **Backend:** Supabase gói free (Postgres + Auth + RLS).
 - **Hosting:** Vercel, deploy tĩnh từ GitHub (push là tự deploy).
-- **Đăng nhập:** Email OTP 6 số, không dùng magic link. Lý do: trên iPhone, magic link mở ra Safari chứ không mở trong PWA đã cài. Mỗi người trong nhà có tài khoản riêng. RLS giới hạn `user_id = auth.uid()`. Khi cả nhà đã đăng ký xong thì tắt "Allow new signups" trong Supabase.
+- **Đăng nhập: email + mật khẩu, không có màn Đăng ký.**
+  - Người quản lý (Timmy) tạo sẵn 2–5 tài khoản trong Supabase (Authentication → Add user, bật auto-confirm). Tắt "Allow new users to sign up".
+  - Mật khẩu ≥ 8 ký tự (khuyên dùng cụm từ dễ nhớ). Cài đặt có Đổi mật khẩu.
+  - Quên mật khẩu: gửi mã OTP 6 số qua email rồi đặt mật khẩu mới ngay trong app. Không dùng link trong email, vì trên iPhone link mở ra Safari chứ không mở app đã cài.
+  - Không dùng Google/Apple login, cùng lý do trên; Apple còn cần tài khoản Developer.
+  - Phiên đăng nhập được giữ lâu dài; mỗi máy chỉ đăng nhập 1 lần. Mỗi người có dữ liệu riêng, RLS `user_id = auth.uid()`.
+  - Gửi mail (mã quên mật khẩu) qua SMTP riêng (ví dụ Resend) với mẫu tiếng Việt, vì SMTP mặc định của Supabase chỉ gửi được vài mail mỗi giờ.
+  - Trên iPhone chưa cài app, hoặc đang mở trong Zalo/Messenger, thì màn đăng nhập hiện hướng dẫn cài trước.
 - **Offline-first:** ghi vào cache local trước để UI phản hồi ngay, sau đó đẩy lên cloud. Lúc mất mạng, thay đổi nằm trong hàng đợi (outbox) và tự đẩy khi có mạng lại.
 
 ### Cấu trúc file trong repo
@@ -57,7 +64,7 @@ css/app.css           CSS tách từ <style>
 js/core.js            hàm thuần: parseAmount, parseMoney, parseOne/parseQuick, fmt, summarize, cleanItem… (tách từ khối // <pure>)
 js/i18n.js            bảng I18N + CAT_EN
 js/store.js           cache local, outbox, API CRUD (wallets/categories/transactions/recurring/settings)
-js/sync.js            supabase client, auth OTP, push/pull
+js/sync.js            supabase client, auth (password + OTP recovery), push/pull
 js/recurring.js       sinh giao dịch định kỳ đến hạn
 js/report.js          báo cáo năm + xuất Excel năm
 js/app.js             UI/render/sự kiện (phần còn lại của script cũ)
@@ -166,8 +173,8 @@ Các phần cũ chuyển sang dùng `category_id`/`wallet_id`: `summarize`, `cat
 ### Các bước thực hiện (chia 3 đợt phát hành; mỗi bước 1 commit trên `claude/brave-clarke-4dfadm`)
 **v3.0: đồng bộ + tính năng chính**
 1. **Đưa code vào repo:** tách `index.html` rev2 thành các module (chưa đổi hành vi), viết test cho `core.js`.
-2. **Supabase** *(cần bạn duyệt: tạo project free)*: migration `001_init.sql` (đủ cột cho v3.1 để khỏi phải migrate lại), `get_advisors`, bật Email OTP.
-3. **Data layer:** `store.js`, `sync.js`, đăng nhập OTP, seed tài khoản mới, UI dùng id.
+2. **Supabase** *(cần bạn duyệt: tạo project free)*: migration `001_init.sql` (đủ cột cho v3.1 để khỏi phải migrate lại), `get_advisors`, tắt đăng ký công khai, tạo tài khoản gia đình *(bạn đưa danh sách email)*.
+3. **Data layer:** `store.js`, `sync.js`, đăng nhập email + mật khẩu (quên mật khẩu bằng OTP), seed dữ liệu lần đầu đăng nhập, UI dùng id.
 4. **Giao diện mới:** tab bar, Sổ gọn, sheet Thêm/Sửa, vuốt trái + Hoàn tác, Mẫu gộp, Cài đặt.
 5. **Ví thường** (tiền mặt / ngân hàng) + chuyển tiền + form Thêm ví.
 6. **Định kỳ** (engine `schedule.js`), **Báo cáo tháng + năm**, máy tính trong ô số tiền, tự đoán ví/loại.
@@ -187,7 +194,7 @@ Các phần cũ chuyển sang dùng `category_id`/`wallet_id`: `summarize`, `cat
   - `context.setOffline(true)`: thêm giao dịch, bật mạng lại thì giao dịch được đẩy lên.
   - User thứ 2 không thấy dữ liệu của user 1 (kiểm RLS).
 - Supabase `get_advisors`: không còn cảnh báo security.
-- Bạn tự test thật: mở URL Vercel trên iPhone, Add to Home Screen, đăng nhập OTP, rồi so dữ liệu với PC.
+- Bạn tự test thật: mở URL Vercel trên iPhone, Add to Home Screen, đăng nhập bằng email + mật khẩu, rồi so dữ liệu với PC.
 
 ### Lưu ý
 - Supabase free tự **pause project sau 7 ngày không có truy cập**. Dùng hằng ngày thì không bị; nếu bị pause, dữ liệu không mất, vào dashboard bấm Restore là xong.
