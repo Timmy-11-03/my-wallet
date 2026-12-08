@@ -141,6 +141,15 @@ Các phần cũ chuyển sang dùng `category_id`/`wallet_id`: `summarize`, `cat
   - Lưu theo từng người và từng máy (`push_subscriptions` + `settings.reminders`).
 - **Giao diện tối:** dùng bảng màu `[data-theme=dark]` của rev2. Nền #111418, card #1b2026, chữ #eceff3, phụ #9aa4b0, accent #4a93ee (chữ trên accent #0b0f14), thu #4cc38a, chi #ff8f86.
 
+### Màu nút (accent) tùy chỉnh
+- Cài đặt → Giao diện → **Màu nút**: 6 màu có sẵn + 1 màu tùy chọn. Lưu trong `settings.prefs.accent` nên đồng bộ theo tài khoản.
+  - Màu có sẵn: Xanh dương `#1f6fd1` (mặc định), Tím `#6d4fd1`, Xanh ngọc `#0f7d82`, Cam `#c2560f`, Hồng `#c23a78`, Than `#2f3640`.
+  - Cả 6 màu đều đạt tương phản ≥ 4.5:1 với chữ trắng.
+- Chỉ đổi biến CSS `--accent` (nút chính, link, tab đang chọn, nút +, viền chip chọn) và `--accent-soft` (nền nhạt tự tính từ accent).
+- **Không đổi** màu Thu (xanh lá) / Chi (đỏ) / cảnh báo ngân sách, để giữ ý nghĩa của màu.
+- Màu tùy chọn: tự tính màu chữ trên nút (trắng hoặc đen) theo độ tương phản. Nếu cả hai đều < 4.5:1 thì tự làm đậm màu nền (ở chế độ sáng) hoặc làm sáng màu nền (ở chế độ tối) cho đến khi đạt.
+- Mặc định đổi từ `#2a7de1` (chỉ đạt 4.1:1) sang `#1f6fd1` (4.9:1).
+
 ### Bổ sung sau review (08/12/2026)
 - **Kiến thức** (nằm trong Báo cáo, nội dung tĩnh, không cần sync):
   - Phương pháp: 50/30/20, 6 chiếc hũ, zero-based, phong bì, Kakeibo, trả cho mình trước. Nút "Áp dụng vào ngân sách" tạo ngân sách theo thu nhập tháng.
