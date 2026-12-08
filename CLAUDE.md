@@ -17,7 +17,7 @@ PWA thu chi cá nhân, đồng bộ iPhone ↔ PC qua Supabase, host trên Verce
   - Chỉ đưa publishable/anon key vào `config.js`. Không commit `service_role` key hay `.env`.
 - **Service worker:** bump `CACHE` trong `sw.js` mỗi lần ship thay đổi file shell.
 - **Test:**
-  - Hàm thuần nằm trong `js/core.js` và có test `node --test tests/`.
+  - Hàm thuần nằm trong `js/core.js` và có test `node --test` (Node 22 không nhận thư mục `tests/` làm tham số; không truyền gì thì tự tìm `tests/*.test.mjs`).
   - Chạy test trước khi báo xong. Thay đổi UI thì kiểm tra bằng Playwright, viewport iPhone.
 - **Git:**
   - Mỗi bước trong kế hoạch là 1 commit.
@@ -216,7 +216,7 @@ Các phần cũ chuyển sang dùng `category_id`/`wallet_id`: `summarize`, `cat
 10. Nhắc nhở web push *(cần bạn duyệt: Edge Function + cron trên Supabase)*.
 
 ### Kiểm tra
-- `node --test tests/`: parse nhập nhanh, gộp dữ liệu khi sync (LWW, soft delete), sinh định kỳ (kỳ bị lỡ, ngày 31 rơi vào tháng ngắn, id không trùng), số dư ví khi có transfer.
+- `node --test`: parse nhập nhanh, gộp dữ liệu khi sync (LWW, soft delete), sinh định kỳ (kỳ bị lỡ, ngày 31 rơi vào tháng ngắn, id không trùng), số dư ví khi có transfer.
 - Playwright trên server tĩnh local:
   - 2 browser context đăng nhập cùng user test: thêm/sửa/xoá ở A thì B thấy sau khi pull.
   - `context.setOffline(true)`: thêm giao dịch, bật mạng lại thì giao dịch được đẩy lên.

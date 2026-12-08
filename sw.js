@@ -1,6 +1,6 @@
 /* My Wallet service worker: offline shell. Bump CACHE when shipping changes. */
-var CACHE = 'my-wallet-v2';
-var SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
+var CACHE = 'my-wallet-v3';
+var SHELL = ['./', 'index.html', 'css/app.css', 'js/core.js', 'js/i18n.js', 'js/app.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(SHELL); }).then(function () { return self.skipWaiting(); }));
